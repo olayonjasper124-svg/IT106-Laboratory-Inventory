@@ -1,0 +1,29 @@
+{
+  "equipments": [
+    {
+      "id": "1",
+      "itemName": "Monitor",
+      "category": "Hardware",
+      "status": "Working"
+    },
+    {
+      "id": "2",
+      "itemName": "Keyboard",
+      "category": "Peripherals",
+      "status": "Working"
+    },
+    {
+      "id": "3",
+      "itemName": "Mouse",
+      "category": "Peripherals",
+      "status": "Working"
+    },
+    {
+      "id": "4",
+      "itemName": "Printer",
+      "category": "Peripherals",
+      "status": "Defective"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}

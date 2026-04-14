@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSU Lab Equipment Inventory</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-image: url('background.jpg'); 
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: white; 
+        }
+
+        .header-container {
+            text-align: center;
+            padding: 40px 20px 10px 20px;
+        }
+
+        .header-container h1 {
+            font-size: 36px;
+            margin: 0;
+            text-transform: uppercase;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8); 
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.15); 
+            backdrop-filter: blur(4px); 
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .form-group { margin-bottom: 20px; }
+
+        .form-group h3 {
+            margin-top: 0;
+            font-size: 20px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        .form-group input, .form-group select {
+            padding: 10px;
+            margin-right: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.4); 
+            color: white;
+            width: 220px;
+        }
+
+        .btn-add {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            background-color: #28a745;
+            color: white;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+        }
+        .btn-add:hover { background-color: #218838; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: rgba(255, 255, 255, 0.2);
+            margin-bottom: 20px;
+        }
+
+        th, td {
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #007BFF; 
+            color: white;
+            text-transform: uppercase;
+        }
+
+        tr:nth-child(even) { background-color: rgba(0, 0, 0, 0.1); }
+        tr:hover { background-color: rgba(0, 0, 0, 0.3); }
+
+        .btn-delete {
+            padding: 6px 12px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-delete:hover { background-color: #c82333; }
+
+        .footer-actions {
+            display: flex;
+            justify-content: flex-end; 
+        }
+
+        .btn-export {
+            background-color: white;
+            color: black;
+            font-weight: bold;
+            font-size: 16px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .btn-export:hover { background-color: #e2e2e2; }
+    </style>
+</head>
+<body>
+
+    <div class="header-container">
+        <h1>CSU Laboratory Equipment Inventory</h1>
+    </div>
+
+    <div class="container">
+        <div class="form-group">
+            <h3>Add New Equipment</h3>
+            <input type="text" id="itemName" placeholder="Item Name (e.g. Monitor)">
+            <input type="text" id="category" placeholder="Category (e.g. Hardware)">
+            <select id="status">
+                <option value="Working">Working</option>
+                <option value="Defective">Defective</option>
+            </select>
+            <button class="btn-add" onclick="addEquipment()">Add Item</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Item Name</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+            </tbody>
+        </table>
+
+        <div class="footer-actions">
+            <button class="btn-export" onclick="exportXML()">Export XML Report</button>
+        </div>
+    </div>
+
+    <script>
+        const apiUrl = 'http://localhost:3000/equipments';
+        const auditUrl = 'http://localhost:4000/log'; 
+        const exportUrl = 'http://localhost:4000/export'; 
+
+        async function exportXML() {
+            try {
+                await fetch(exportUrl);
+                alert("Success! XML Report Generated. Please check your folder for report.xml.");
+            } catch (error) {
+                alert("Error generating XML. Please ensure 'node audit.js' is running on Port 4000.");
+            }
+        }
+
+        async function sendLog(actionMessage) {
+            try {
+                await fetch(auditUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: actionMessage })
+                });
+            } catch (error) {
+                console.log("Audit server not running.");
+            }
+        }
+
+        async function loadData() {
+            try {
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+                
+                const tableBody = document.getElementById('tableBody');
+                tableBody.innerHTML = ''; 
+
+                data.forEach(item => {
+                    const row = `<tr>
+                        <td>${item.id}</td>
+                        <td>${item.itemName}</td>
+                        <td>${item.category}</td>
+                        <td>${item.status}</td>
+                        <td><button class="btn-delete" onclick="deleteEquipment('${item.id}')">Delete</button></td>
+                    </tr>`;
+                    tableBody.innerHTML += row;
+                });
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            }
+        }
+
+        async function addEquipment() {
+            const name = document.getElementById('itemName').value;
+            const cat = document.getElementById('category').value;
+            const stat = document.getElementById('status').value;
+
+            if(!name || !cat) {
+                alert("Please fill in all fields!");
+                return;
+            }
+
+            const response = await fetch(apiUrl);
+            const currentData = await response.json();
+            
+            let maxId = 0;
+            currentData.forEach(item => {
+                const numId = parseInt(item.id);
+                if (!isNaN(numId) && numId > maxId) {
+                    maxId = numId;
+                }
+            });
+            const newIdNumber = maxId + 1;
+
+            const newItem = {
+                id: String(newIdNumber), 
+                itemName: name,
+                category: cat,
+                status: stat
+            };
+
+            try {
+                await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newItem)
+                });
+                
+                sendLog(`ADDED new equipment: ${name} (${cat})`); 
+                loadData();
+                document.getElementById('itemName').value = '';
+                document.getElementById('category').value = '';
+            } catch (error) {
+                console.error('Error adding equipment:', error);
+            }
+        }
+
+        async function deleteEquipment(id) {
+            try {
+                await fetch(`${apiUrl}/${id}`, {
+                    method: 'DELETE'
+                });
+                
+                sendLog(`DELETED equipment with ID: ${id}`); 
+                loadData(); 
+            } catch (error) {
+                console.error('Error deleting equipment:', error);
+            }
+        }
+
+        loadData();
+    </script>
+
+</body>
+</html>
